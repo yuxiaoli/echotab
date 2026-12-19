@@ -14,7 +14,15 @@ pnpm --dir apps/extension dlx tsx@4.23.16 scripts/remToPxCss.ts .output/chrome-m
 pnpm --filter @echotab/extension lint
 # Package the converted build and write its SHA-256 checksum in Windows PowerShell.
 powershell.exe -NoProfile -File scripts/package-bridge.ps1
-# Query the paired Windows Helper from a terminal with the client on PATH.
+# Inspect connection help with the matching Windows client on PATH.
+shared-browser echotab --help
+# Ask the local Helper for one handshake. Include --profile with multiple profiles.
+shared-browser echotab connect --profile '<profile-uuid>' --json
+# Inspect the current state without starting a handshake.
+shared-browser echotab status --profile '<profile-uuid>' --json
+# In the local Shell, use echotab connect and echotab status with the same options.
+shared-browser-shell --local
+# Query the paired Windows Helper for backend routes.
 shared-browser bridge backends --json
 # List tabs using the exact route printed above. Replace both UUID placeholders.
 shared-browser bridge tabs.list --backend echotab --profile '<profile-uuid>' --session '<session-uuid>' --json

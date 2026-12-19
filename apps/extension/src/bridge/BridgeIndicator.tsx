@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { currentStatus, statusChannel, type BridgeStatus } from "./status";
+import { statusChannel, type BridgeStatus } from "./status";
 
 const unknown: BridgeStatus = { state: "Unknown" };
 const colors = {
@@ -16,12 +16,7 @@ export function BridgeIndicator() {
 
   useEffect(() => {
     let viewer: chrome.runtime.Port | undefined;
-    let retry: ReturnType<typeof setTimeout>;
-    let expiry: ReturnType<typeof setTimeout>;
-
     function reset() {
-      clearTimeout(retry);
-      clearTimeout(expiry);
       viewer?.disconnect();
       viewer = undefined;
     }
@@ -30,21 +25,22 @@ export function BridgeIndicator() {
       reset();
       setStatus(unknown);
       if (document.hidden) return;
-      const port = chrome.runtime.connect({ name: statusChannel });
+      let port: chrome.runtime.Port;
+      try {
+        port = chrome.runtime.connect({ name: statusChannel });
+      } catch {
+        setStatus({ state: "Disconnected", reason: "Reload this EchoTab page" });
+        return;
+      }
       viewer = port;
       port.onMessage.addListener((value: BridgeStatus) => {
-        if (viewer !== port) return;
-        clearTimeout(expiry);
-        setStatus(currentStatus(value));
-        if (value.expiresAt) {
-          expiry = setTimeout(() => setStatus(unknown), Math.max(0, value.expiresAt - Date.now()));
-        }
+        if (viewer === port) setStatus(value);
       });
       port.onDisconnect.addListener(() => {
         void chrome.runtime.lastError;
         if (viewer !== port) return;
-        setStatus(unknown);
-        retry = setTimeout(observe, 1500);
+        viewer = undefined;
+        setStatus({ state: "Disconnected", reason: "Reopen EchoTab and run echotab connect" });
       });
     }
 
@@ -56,7 +52,7 @@ export function BridgeIndicator() {
     };
   }, []);
 
-  const { state, reason, profile } = currentStatus(status);
+  const { state, reason, profile } = status;
   return (
     <span
       role="status"

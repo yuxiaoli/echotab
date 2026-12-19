@@ -1,19 +1,40 @@
 # EchoTab CLI Bridge for Chrome
 
-Use a dedicated Chrome profile for the first run. Register the paired Shared Browser Native Messaging host with the Windows package, extract the compiled extension into a durable folder, then use **Load unpacked** in chrome://extensions. Do not replace the Web Store copy. This build has a distinct extension ID, `gegdkpoikeoneailhjnjejbbjnnklbab`. It sees only its own EchoTab storage. Use the original app's export/import workflow if you decide to migrate saved items. Keep the same unpacked directory when updating. Reload the extension after replacing its files.
+## Install 1.1.0 on Windows x64
 
-Start `shared-browser-helper start --local`. Open EchoTab and compare the profile prefix at the top to `shared-browser bridge backends --json`. Hover for the full profile ID. The CLI can exit between requests.
+1. With an authorized GitHub account, get both ZIP assets, the installation notes and `SHA256SUMS.txt` from the matching Shared Browser release `echotab-bridge-v1.1.0`. Check each ZIP using `Get-FileHash -Algorithm SHA256`. GitHub's automatic source archives require a separate build.
+2. Extract the Windows toolkit to a durable folder. Run `.\scripts\install-bridge.ps1` from that directory under the Windows account that runs Chrome. This pairs the local Helper and registers Chrome's Native Messaging host.
+3. Extract the Chrome MV3 ZIP to a **separate** durable folder. In a dedicated Chrome profile open `chrome://extensions`, enable **Developer mode**, select **Load unpacked** and choose the directory containing `manifest.json`. Leave the directory in place.
+4. Verify **EchoTab CLI Bridge** shows version **1.1.0** and ID `gegdkpoikeoneailhjnjejbbjnnklbab`. Only this origin is authorized. The Web Store copy has separate storage and can remain installed. To migrate saved items use EchoTab's export and import controls.
 
-Use **Reload** on this extension's card in chrome://extensions after any in-place upgrade. Closing the browser alone can retain an earlier service worker. Verify the displayed extension version and confirm `sessions.list` appears in the EchoTab capabilities before running commands.
+## Connect
+
+Start `.\bin\shared-browser-helper.exe start --local` from the toolkit directory. Chrome and the Helper may start in either order. In another terminal in that directory, run the following commands. The Client can exit between requests.
+
+```powershell
+.\bin\shared-browser.exe echotab connect --json
+.\bin\shared-browser.exe echotab status --json
+.\bin\shared-browser-shell.exe --local
+```
+
+In the Shell, use `echotab connect --json` and `echotab status --json`. With multiple profiles, pass `--profile <full-uuid>` to select one explicitly. To see that UUID, right-click the extension icon, choose **Open EchoTab** and hover over the status indicator. Use `--session <session-uuid>` to require a particular session. The extension saves its profile UUID locally and uses Chrome session storage for the session UUID.
+
+Chrome starts a single native host for the extension's port. When the Helper is offline this host waits for a signal. A Client connect asks the Helper to make one attempt within five seconds. If the port is already live the Helper checks it again. A matching profile, session, protocol and fresh challenge must be acknowledged before the worker accepts commands. Status alone never requests a connection. There are no periodic probes or scheduled retries.
+
+If the Helper restarts, run `echotab connect` again. If there is no usable port, check the host registration, reopen EchoTab or click **Reload** on its card at `chrome://extensions`, then retry. Chrome can stay open. The Client cannot start Chrome, launch a second host or directly wake a sleeping worker. Tab operations do not require Playwright.
 
 | Indicator | Meaning |
 | --- | --- |
-| Grey Unknown or Connecting | Pending check, reconnect or expired evidence |
-| Green Connected | A compatible Helper acknowledged a fresh health check on this profile's port |
-| Red Disconnected | Native connection lost or host unavailable |
-| Red Error | Handshake failure, duplicate profile or rejected connection. Hover for a short reason |
+| Grey Unknown or Connecting | Waiting for the worker or a handshake |
+| Green Connected | Verified on the current port. The worker clears this state on Helper or host disconnect |
+| Red Disconnected | Helper offline or port closed |
+| Red Error | Registration, version, permission, timeout or profile problem. Hover for details |
 
-The background worker generates a local profile UUID and stores the session UUID in Chrome session storage. No stored green state is trusted. A new panel subscribes to the worker. Heartbeats run every four seconds and expire after ten. During an outage a retry timer and a Chrome alarm wake the connection. There is no dependency on Playwright for tab operations.
+## Upgrade and uninstall
+
+To upgrade from 1.0.4, verify both new ZIPs and keep the previous files for rollback. Close the Shell, stop the old Helper with `.\bin\shared-browser.exe bridge helper.stop --json`, and disable the bridge extension **without removing it**. Register the new toolkit from a fresh folder. Replace the compiled extension files in the original unpacked directory. Enable the extension and click **Reload** on its card. Reopen the panel, check the new version and the same extension ID, start the updated Helper and run `echotab connect`. Keep your Chrome profile and pairing files. A browser restart is unnecessary.
+
+To uninstall, close the Shell, stop the Helper and disable the bridge extension. Run `.\scripts\uninstall-bridge.ps1` in the registered toolkit directory. Export any saved items before removing the extension through Chrome, which erases its local storage. Delete the extracted directories only after unregistering the host and removing the extension. This leaves separate Web Store data and local archives intact.
 
 ## Access and scope
 
@@ -25,4 +46,4 @@ The background worker generates a local profile UUID and stores the session UUID
 
 See [native message schema](../data/native-message.schema.json), [example](../data/native-message.example.json) and [build commands](../scripts/commands.sh). Each UTF-8 JSON object is prefixed by its 32-bit native byte length. Large results use ordered chunks of a serialized result. The Helper rejects mismatched IDs, caps reassembly at 64 MiB and never retries a timed-out mutation. Keep the host-to-Chrome request under 1 MiB.
 
-To uninstall, unregister this build's host with the Windows package. Disabling the unpacked extension preserves its data. Removing it through Chrome removes this build's storage, so export first. Neither action removes the separate Web Store profile data.
+The initial `hello` uses protocol `v: 1` with `bridge: 2`. The Helper sends `probe`, the worker replies `proof` and the Helper confirms `connected`, all with the same nonce and route. An `offline` frame invalidates the handshake but keeps the Chrome port available. A fatal `error` closes it. A legacy welcome requires a matching toolkit upgrade.
