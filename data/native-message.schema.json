@@ -11,6 +11,9 @@
         "v": {
           "const": 1
         },
+        "bridge": {
+          "const": 2
+        },
         "profile": {
           "type": "string",
           "format": "uuid"
@@ -43,6 +46,7 @@
       "required": [
         "type",
         "v",
+        "bridge",
         "profile",
         "session",
         "capabilities"
@@ -53,15 +57,30 @@
       "type": "object",
       "properties": {
         "type": {
-          "const": "welcome"
+          "enum": ["probe", "proof", "connected"]
         },
         "v": {
           "const": 1
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "profile": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "session": {
+          "type": "string",
+          "format": "uuid"
         }
       },
       "required": [
         "type",
-        "v"
+        "v",
+        "id",
+        "profile",
+        "session"
       ],
       "additionalProperties": false
     },
@@ -69,35 +88,20 @@
       "type": "object",
       "properties": {
         "type": {
-          "const": "ping"
+          "const": "offline"
         },
-        "id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 80
+        "code": {
+          "enum": [
+            "DISCONNECTED",
+            "VERSION_MISMATCH",
+            "UNAUTHORIZED",
+            "TIMEOUT"
+          ]
         }
       },
       "required": [
         "type",
-        "id"
-      ],
-      "additionalProperties": false
-    },
-    {
-      "type": "object",
-      "properties": {
-        "type": {
-          "const": "pong"
-        },
-        "id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 80
-        }
-      },
-      "required": [
-        "type",
-        "id"
+        "code"
       ],
       "additionalProperties": false
     },
@@ -112,6 +116,7 @@
             "DISCONNECTED",
             "VERSION_MISMATCH",
             "UNAUTHORIZED",
+            "TIMEOUT",
             "PROFILE_BUSY"
           ]
         }

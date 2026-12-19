@@ -4,6 +4,7 @@
 
 This fork includes a [local CLI bridge for Windows](docs/BRIDGE.md). It uses a separate
 extension ID, a per-user native host and the paired Shared Browser Helper. Use the
+[release installation guide](docs/BRIDGE.md) for compiled ZIP assets or the
 [production build commands](scripts/commands.sh) to reproduce the unpacked extension.
 The stock Web Store version below does not include the bridge.
 
@@ -46,7 +47,7 @@ After obtaining the build, follow [these](https://developer.chrome.com/docs/exte
 
 1. Open the extensions page in Chrome (`chrome://extensions or edge://extensions`).
 2. Enable Developer Mode.
-3. Drag the downloaded build folder onto the extensions page to import it. Do not delete the folder afterward.
+3. Click **Load unpacked** and choose the compiled directory containing `manifest.json`. Leave the directory in place.
 
 ## Development
 

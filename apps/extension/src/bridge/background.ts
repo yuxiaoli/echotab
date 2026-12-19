@@ -1,10 +1,27 @@
 import { BridgeError, capabilities, execute } from "./commands";
-import { currentStatus, healthTTL, statusChannel, type BridgeStatus } from "./status";
+import { statusChannel, type BridgeStatus } from "./status";
 
 const host = "com.yuxiaoli.echotab";
 const extensionId = "gegdkpoikeoneailhjnjejbbjnnklbab";
 const version = 1;
-const wakeAlarm = "echotab:bridge-wake";
+const handshakeTimeout = 10_000;
+
+function failure(code: string): BridgeStatus {
+  switch (code) {
+    case "VERSION_MISMATCH":
+      return { state: "Error", reason: "Upgrade both EchoTab and the Windows toolkit" };
+    case "UNAUTHORIZED":
+      return { state: "Error", reason: "Access denied. Check the native host registration" };
+    case "PROFILE_BUSY":
+      return { state: "Error", reason: "Profile already connected" };
+    case "TIMEOUT":
+      return { state: "Error", reason: "Handshake timed out. Run echotab connect again" };
+    case "HOST_NOT_REGISTERED":
+      return { state: "Error", reason: "Register the native host and reopen EchoTab" };
+    default:
+      return { state: "Disconnected", reason: "Start the local Helper and run echotab connect" };
+  }
+}
 
 async function identifier(area: chrome.storage.StorageArea, key: string) {
   const stored = (await area.get(key))[key];
@@ -37,8 +54,6 @@ export function startBridge() {
   let profile: string | undefined;
   let session: string | undefined;
   let connecting = false;
-  let retry: ReturnType<typeof setTimeout> | undefined;
-  let delay = 1000;
   let reset: (() => void) | undefined;
 
   function publish(next: BridgeStatus) {
@@ -52,107 +67,104 @@ export function startBridge() {
     }
   }
 
-  function schedule() {
-    connecting = false;
-    reset = undefined;
-    retry = setTimeout(connect, delay);
-    delay = Math.min(15_000, delay * 2);
-  }
-
   async function connect() {
     if (connecting) return;
     connecting = true;
-    clearTimeout(retry);
     publish({ state: "Connecting" });
     if (chrome.runtime.id !== extensionId) {
       publish({ state: "Error", reason: "Unexpected extension ID" });
       return;
     }
     let port: chrome.runtime.Port;
+    let actions: string[];
     try {
       profile = await identifier(chrome.storage.local, "echotab-bridge-profile");
       session = await identifier(chrome.storage.session, "echotab-bridge-session");
+      actions = await capabilities();
       port = chrome.runtime.connectNative(host);
     } catch {
+      connecting = false;
       publish({ state: "Error", reason: "Native connection unavailable" });
-      schedule();
       return;
     }
 
     let closed = false;
-    let welcomed = false;
-    let pingId: string | undefined;
-    let sentAt = 0;
-    let heartbeat: ReturnType<typeof setInterval> | undefined;
-    let timeout = setTimeout(() => drop("Handshake timeout"), healthTTL);
+    let generation = 0;
+    let challenge: string | undefined;
+    let timeout = setTimeout(() => drop("TIMEOUT"), handshakeTimeout);
 
-    function drop(reason?: string) {
+    function drop(code = "DISCONNECTED") {
       if (closed) return;
       closed = true;
       clearTimeout(timeout);
-      clearInterval(heartbeat);
+      connecting = false;
+      reset = undefined;
       port.disconnect();
-      publish(reason ? { state: "Error", reason } : { state: "Disconnected" });
-      schedule();
+      publish(failure(code));
     }
 
     reset = () => drop();
-    function ping() {
-      if (closed || pingId) return;
-      pingId = crypto.randomUUID();
-      sentAt = Date.now();
-      port.postMessage({ type: "ping", id: pingId });
-    }
-
     port.onDisconnect.addListener(() => {
-      const reason = chrome.runtime.lastError?.message;
-      drop(/forbidden|denied/i.test(reason ?? "") ? "Native host access denied" : undefined);
+      const reason = chrome.runtime.lastError?.message ?? "";
+      if (/forbidden|denied/i.test(reason)) return drop("UNAUTHORIZED");
+      if (/not found|not registered/i.test(reason)) return drop("HOST_NOT_REGISTERED");
+      drop();
     });
     port.onMessage.addListener(async (message) => {
       if (closed || !message) return;
-      if (message.type === "error") {
-        switch (message.code) {
-          case "VERSION_MISMATCH":
-            return drop("Incompatible Helper version");
-          case "UNAUTHORIZED":
-            return drop("Access denied");
-          case "PROFILE_BUSY":
-            return drop("Profile already connected");
-          default:
-            return drop();
-        }
-      }
-      if (message.type === "welcome" && !welcomed) {
-        if (message.v !== version) return drop("Incompatible Helper version");
-        welcomed = true;
-        ping();
-        heartbeat = setInterval(ping, 4000);
+      if (message.type === "error") return drop(message.code);
+      if (message.type === "welcome") return drop("VERSION_MISMATCH");
+      if (message.type === "offline") {
+        // Chrome still owns this port. A later connect can wake the parked host.
+        generation++;
+        challenge = undefined;
+        clearTimeout(timeout);
+        publish(failure(message.code));
         return;
       }
-      if (!welcomed) return;
-      if (message.type === "pong" && pingId && message.id === pingId) {
-        if (Date.now() - sentAt >= healthTTL) return drop("Health check expired");
-        pingId = undefined;
-        delay = 1000;
+      if (message.type === "probe" || message.type === "connected") {
+        if (message.v !== version) return drop("VERSION_MISMATCH");
+        if (
+          message.profile !== profile ||
+          message.session !== session ||
+          typeof message.id !== "string" ||
+          !/^[a-f0-9]{32}$/.test(message.id)
+        )
+          return drop("UNAUTHORIZED");
+        if (message.type === "probe") {
+          challenge = message.id;
+          clearTimeout(timeout);
+          timeout = setTimeout(() => drop("TIMEOUT"), handshakeTimeout);
+          if (status.state !== "Connected") publish({ state: "Connecting" });
+          port.postMessage({ type: "proof", v: version, id: challenge, profile, session });
+          return;
+        }
+        if (message.id !== challenge) return;
+        challenge = undefined;
         clearTimeout(timeout);
-        timeout = setTimeout(() => drop("Health check expired"), healthTTL);
-        publish({ state: "Connected", expiresAt: Date.now() + healthTTL });
+        publish({ state: "Connected" });
         return;
       }
       if (message.type !== "request" || typeof message.id !== "string") return;
       const { id, action, params } = message;
+      const started = generation;
       try {
-        if (currentStatus(status).state !== "Connected") throw new BridgeError("DISCONNECTED");
+        if (status.state !== "Connected") throw new BridgeError("DISCONNECTED");
         const data = await execute(action, params);
-        if (!closed) send(port, id, { ok: true, data });
+        if (!closed && generation === started) send(port, id, { ok: true, data });
       } catch (error) {
         const code = error instanceof BridgeError ? error.message : "CHROME_ERROR";
-        if (!closed) send(port, id, { ok: false, code });
+        if (!closed && generation === started) send(port, id, { ok: false, code });
       }
     });
-    const actions = await capabilities();
-    if (!closed)
-      port.postMessage({ type: "hello", v: version, profile, session, capabilities: actions });
+    port.postMessage({
+      type: "hello",
+      v: version,
+      bridge: 2,
+      profile,
+      session,
+      capabilities: actions,
+    });
   }
 
   // Only this extension's isolated content script can attest the tab it runs in.
@@ -165,7 +177,7 @@ export function startBridge() {
       !sender.tab.incognito &&
       sender.frameId === 0 &&
       /^https?:\/\//.test(sender.url ?? "") &&
-      currentStatus(status).state === "Connected"
+      status.state === "Connected"
     ) {
       respond({ profile, session, tabId: sender.tab.id });
     }
@@ -181,7 +193,7 @@ export function startBridge() {
       return;
     viewers.add(viewer);
     viewer.onDisconnect.addListener(() => viewers.delete(viewer));
-    viewer.postMessage(currentStatus(status));
+    viewer.postMessage(status);
     if (!connecting) void connect();
   });
   const permissionsChanged = () => {
@@ -191,10 +203,7 @@ export function startBridge() {
   chrome.permissions.onAdded.addListener(permissionsChanged);
   chrome.permissions.onRemoved.addListener(permissionsChanged);
   chrome.runtime.onStartup.addListener(() => void connect());
-  chrome.alarms.onAlarm.addListener(({ name }) => {
-    if (name === wakeAlarm) void connect();
-  });
-  // A failed host can leave MV3 idle long enough to lose its retry timer.
-  void chrome.alarms.create(wakeAlarm, { periodInMinutes: 0.5 });
+  // Remove a persistent alarm left by upgrades from 1.0.4.
+  void chrome.alarms.clear("echotab:bridge-wake");
   void connect();
 }

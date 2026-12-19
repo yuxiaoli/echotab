@@ -1,6 +1,7 @@
 {
   "type": "hello",
   "v": 1,
+  "bridge": 2,
   "profile": "3bae95bc-cff2-4c1c-9367-aa888aaab833",
   "session": "7f088b4b-27eb-45c7-bd6c-b85dc499986a",
   "capabilities": [

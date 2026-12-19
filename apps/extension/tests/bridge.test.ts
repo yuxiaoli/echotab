@@ -6,7 +6,7 @@ import { collect } from "../src/bridge/archive";
 import { startBridge } from "../src/bridge/background";
 import { safeUrl } from "../src/bridge/browser";
 import { execute } from "../src/bridge/commands";
-import { currentStatus, statusChannel } from "../src/bridge/status";
+import { statusChannel, type BridgeStatus } from "../src/bridge/status";
 import { tabSearch } from "../src/store/tabSearch";
 
 const site = "https://example.test";
@@ -128,8 +128,7 @@ test("archive allows known fields, marks gaps and never reads private windows", 
   assert.equal(records.bookmarks?.length, 2);
   assert.equal(records.tags?.length, 2);
   assert.equal(gaps.tags, undefined);
-  for (const name of ["downloads", "savedTabs", "lists"])
-    assert.equal(records[name]?.length, 1);
+  for (const name of ["downloads", "savedTabs", "lists"]) assert.equal(records[name]?.length, 1);
   assert.doesNotMatch(JSON.stringify(records), /omit/);
   assert.equal(safeUrl("file:///profile"), "");
   assert.equal(safeUrl(site + "/oauth/access_token/private"), "");
@@ -210,12 +209,13 @@ function listener<T extends unknown[]>() {
   };
 }
 
-test("health needs a matching ping, expires, and disconnect clears identity", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"], now: 1_000 });
+async function openBridge() {
   const { api } = fixture();
   const id = "gegdkpoikeoneailhjnjejbbjnnklbab";
-  const messages: { type: string; id: string }[] = [];
-  const statuses: { state: string }[] = [];
+  const messages: Record<string, unknown>[] = [];
+  const statuses: BridgeStatus[] = [];
+  const cleared: string[] = [];
+  let launches = 0;
   const port = {
     postMessage: (message: (typeof messages)[number]) => messages.push(message),
     onMessage: listener<[unknown]>(),
@@ -224,35 +224,74 @@ test("health needs a matching ping, expires, and disconnect clears identity", as
   };
   const runtime = {
     id,
-    connectNative: () => port,
+    connectNative: () => {
+      launches++;
+      return port;
+    },
     onStartup: listener(),
     onConnect: listener<[unknown]>(),
     getURL: (name: string) => `chrome-extension://${id}/${name}`,
     onMessage: listener<[unknown, unknown, (x: unknown) => void]>(),
   };
-  const area = { get: async () => ({}), set: async () => {} };
+  const profile = crypto.randomUUID();
+  const session = crypto.randomUUID();
+  const area = {
+    get: async () => ({ "echotab-bridge-profile": profile, "echotab-bridge-session": session }),
+  };
   Object.assign(api, {
     runtime,
     extension: {},
     storage: { local: area, session: area },
-    alarms: { create() {}, onAlarm: listener() },
+    alarms: { clear: (name: string) => cleared.push(name) },
   });
   Object.assign(api.permissions, { onAdded: listener(), onRemoved: listener() });
   startBridge();
   await setImmediate();
-  runtime.onConnect.fire({
-    name: statusChannel,
-    sender: { id, url: runtime.getURL("home.html") },
-    postMessage: (message: (typeof statuses)[number]) => statuses.push(message),
-    onDisconnect: listener(),
-  });
+  const openPanel = () =>
+    runtime.onConnect.fire({
+      name: statusChannel,
+      sender: { id, url: runtime.getURL("home.html") },
+      postMessage: (message: BridgeStatus) => statuses.push(message),
+      onDisconnect: listener(),
+    });
+  openPanel();
+  assert.deepEqual(cleared, ["echotab:bridge-wake"]);
   assert.equal(messages[0]?.type, "hello");
-  port.onMessage.fire({ type: "welcome", v: 1 });
-  port.onMessage.fire({ type: "pong", id: "other" });
-  assert.equal(statuses.at(-1)?.state, "Connecting");
-  port.onMessage.fire({ type: "pong", id: messages[1]?.id });
-  assert.equal(statuses.at(-1)?.state, "Connected");
-  const observed = statuses.at(-1)!;
+  assert.equal(messages[0]?.bridge, 2);
+  assert.equal(messages[0]?.profile, profile);
+  assert.equal(messages[0]?.session, session);
+  const route = { v: 1, profile, session, id: "a".repeat(32) };
+  const status = () => statuses.at(-1)!;
+  const incoming = (type: string, fields: object = {}) =>
+    port.onMessage.fire({ type, ...route, ...fields });
+  return {
+    port,
+    id,
+    runtime,
+    route,
+    messages,
+    status,
+    incoming,
+    openPanel,
+    launches: () => launches,
+  };
+}
+
+test("only a verified route can attest identity or execute commands", async () => {
+  const { runtime, id, messages, incoming, route, status } = await openBridge();
+  incoming("connected");
+  assert.equal(status().state, "Connecting");
+  incoming("probe");
+  assert.deepEqual(messages.at(-1), { type: "proof", ...route });
+  incoming("connected", { id: "b".repeat(32) });
+  assert.equal(status().state, "Connecting");
+  const request = { id: "request", action: "tabs.list", params: {} };
+  await incoming("request", request);
+  assert.equal(messages.at(-1)?.code, "DISCONNECTED");
+  incoming("connected");
+  assert.equal(status().state, "Connected");
+  await incoming("request", request);
+  assert.equal(messages.at(-1)?.ok, true);
   const sender = { id, frameId: 0, tab, url: site };
   const identities: unknown[] = [];
   const attest = (who: unknown) =>
@@ -262,17 +301,74 @@ test("health needs a matching ping, expires, and disconnect clears identity", as
   attest({ ...sender, tab: hidden });
   attest({ ...sender, id: "untrusted" });
   assert.equal(identities.length, 1);
-  t.mock.timers.tick(10_001);
-  assert.equal(currentStatus(observed as { state: "Connected" }).state, "Unknown");
-  assert.equal(statuses.at(-1)?.state, "Error");
+  incoming("offline", { code: "DISCONNECTED" });
+  assert.equal(status().state, "Disconnected");
+  assert.equal(status().profile, route.profile);
   attest(sender);
   assert.equal(identities.length, 1);
-  t.mock.timers.tick(1001);
-  await setImmediate();
-  port.onMessage.fire({ type: "welcome", v: 2 });
-  assert.equal(statuses.at(-1)?.state, "Error");
-  t.mock.timers.tick(2001);
-  await setImmediate();
+});
+
+test("offline and connected ports stay idle and reuse the Chrome host on demand", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+  const { port, messages, status, incoming, openPanel, launches } = await openBridge();
+  for (const id of ["a".repeat(32), "b".repeat(32)]) {
+    incoming("offline", { code: "DISCONNECTED" });
+    t.mock.timers.tick(120_000);
+    openPanel();
+    assert.equal(status().state, "Disconnected");
+    incoming("connected", { id });
+    assert.equal(status().state, "Disconnected");
+    incoming("probe", { id });
+    assert.equal(status().state, "Connecting");
+    incoming("connected", { id });
+    t.mock.timers.tick(120_000);
+    assert.equal(status().state, "Connected");
+  }
+  assert.deepEqual(
+    messages.map((message) => message.type),
+    ["hello", "proof", "proof"],
+  );
   port.onDisconnect.fire();
-  assert.equal(statuses.at(-1)?.state, "Disconnected");
+  assert.equal(status().state, "Disconnected");
+  t.mock.timers.tick(120_000);
+  await setImmediate();
+  assert.equal(launches(), 1);
+  openPanel();
+  await setImmediate();
+  assert.equal(launches(), 2);
+  t.mock.timers.tick(10_001);
+  assert.match(status().reason!, /timed out/);
+});
+
+test("wrong identities, incompatible versions and delayed acknowledgements fail closed", async () => {
+  for (const mismatch of [
+    { session: crypto.randomUUID() },
+    { profile: crypto.randomUUID() },
+    { id: "" },
+  ]) {
+    const { incoming, status, messages } = await openBridge();
+    incoming("probe", mismatch);
+    assert.equal(messages.length, 1);
+    assert.match(status().reason!, /denied/);
+  }
+  for (const [type, v] of [
+    ["welcome", 1],
+    ["probe", 2],
+  ] as const) {
+    const { incoming, status } = await openBridge();
+    incoming(type, { v });
+    assert.match(status().reason!, /Upgrade/);
+  }
+  const { incoming, status, messages } = await openBridge();
+  incoming("probe");
+  incoming("offline", { code: "UNAUTHORIZED" });
+  incoming("connected");
+  assert.match(status().reason!, /denied/);
+  incoming("probe", { id: "c".repeat(32) });
+  incoming("connected", { id: "c".repeat(32) });
+  assert.equal(status().state, "Connected");
+  const pending = incoming("request", { id: "request", action: "tabs.list", params: {} });
+  incoming("offline", { code: "DISCONNECTED" });
+  await pending;
+  assert.equal(messages.length, 3);
 });

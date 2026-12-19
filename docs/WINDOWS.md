@@ -1,5 +1,11 @@
 # Windows test record
 
+## 1.1.0 connection checks
+
+The extension tests exercise a real worker message handler with fake Chrome ports. They check the challenge, route and version, reuse a parked host, discard delayed acknowledgements and results, and advance timers through idle periods without generating extra traffic. For live Windows checks use the matching release's acceptance record.
+
+## 1.0.4 historical results
+
 On Windows x64 build 26300.9974 with Chrome for Testing 154.0.8037.57, a fresh profile opened two ordinary windows before the local Helper was started. The first inventory returned three synthetic same-URL tabs with distinct IDs, two active tabs and two windows. No CDP attachment or debug port was used for that profile. The browser process and extension session survived a Helper restart. Repeating the external CLI probe passed listing, search, focus, open, navigate, close, archive, unchanged snapshot, verification, preview, apply and incremental capture.
 
 A separate automated Chrome for Testing profile exercised the actual extension home page and Native Messaging host. The status read Connected with rgb(17, 255, 0) while no CLI was running, Disconnected with rgb(239, 68, 68) after Helper stop, Error with the same red and an incompatible version tooltip against a test Helper advertising v2, and Connected after restarting the matching Helper. Reloading the panel refreshed the state. A foreign tab ID failed and a denied page snapshot reported a permission error. The same page in both authorized backends could be identified via its isolated content script. Crossed pairs of identical pages failed verification.
