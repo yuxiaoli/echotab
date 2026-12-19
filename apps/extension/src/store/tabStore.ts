@@ -1,5 +1,4 @@
 import { toast } from "@echotab/ui/Toast";
-import Fuse from "fuse.js";
 import { memoize } from "proxy-memoize";
 import { proxy, subscribe, useSnapshot } from "valtio";
 import { proxySet } from "valtio/utils";
@@ -20,6 +19,7 @@ import {
 } from "./bookmarkStore";
 import { addRecentlyClosed } from "./recentlyClosedStore";
 import { ActiveTab, SavedTab } from "./schema";
+import { tabSearch } from "./tabSearch";
 
 const logger = createLogger("TabStore");
 
@@ -74,7 +74,7 @@ const fuseOptions = {
   keys: ["title", { name: "url", weight: 2 }],
 };
 
-const tabsFuse = new Fuse<ActiveTab>([], fuseOptions);
+const tabsFuse = tabSearch<ActiveTab>(fuseOptions);
 
 export const useTabStore = create(
   subscribeWithSelector(() => ({
@@ -502,23 +502,17 @@ export const removeWindow = async (windowId: number) => {
   await chrome.windows.remove(windowId);
 };
 
-export function filterTabs(tabs: ActiveTab[], filter: Filter): Set<number> {
+export function useTabMatches(id: number) {
+  const filter = useTabViewStore((state) => state.filter);
+  return filter.keywords.length ? tabsFuse.search(filter).get(id) : undefined;
+}
+
+export function filterTabs(_tabs: ActiveTab[], filter: Filter): Set<number> {
   if (!filter.keywords.length) {
     return new Set<number>();
   }
 
-  const allIds = new Set(tabs.map((t) => t.id));
-  const extendedPrefix = filter.looseMatch ? "" : "'";
-
-  const fuseIds = filter.keywords.length
-    ? new Set(
-        tabsFuse
-          .search(`${extendedPrefix}${filter.keywords.map((kw) => `${kw.trim()}`).join(" ")}`)
-          .map((r) => r.item.id),
-      )
-    : new Set(allIds);
-
-  return fuseIds;
+  return new Set(tabsFuse.search(filter).keys());
 }
 
 const getFilteredTabIds = (): Set<number> => {

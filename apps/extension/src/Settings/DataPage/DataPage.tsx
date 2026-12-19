@@ -20,6 +20,7 @@ import { DownloadSimpleIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { InfoCircledIcon, TrashIcon } from "@radix-ui/react-icons";
 import { useState } from "react";
 
+import { ArchivePermissions } from "~/bridge/ArchivePermissions";
 import { SnapshotStore } from "~/snapshot";
 import { bookmarkStoreActions } from "~/store/bookmarkStore";
 import { curateStoreActions } from "~/store/curateStore";
@@ -195,6 +196,8 @@ export default function DataPage() {
             Export <DownloadSimpleIcon className="ml-2" />
           </Button>
         </div>
+        <Separator />
+        <ArchivePermissions />
         <Separator />
         <div className="flex items-center justify-between gap-2">
           <div className="flex flex-col gap-1">

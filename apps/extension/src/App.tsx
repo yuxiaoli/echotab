@@ -9,6 +9,7 @@ import { BookmarkFilledIcon, BookmarkIcon } from "@radix-ui/react-icons";
 
 import ActiveTabs from "./ActiveTabs";
 import Bookmarks from "./Bookmarks";
+import { BridgeIndicator } from "./bridge/BridgeIndicator";
 import ScrollTopFAB from "./components/ScrollTopFAB";
 import { DynamicViewportVarsSetter, updateViewport } from "./hooks/useDynamicViewportVars";
 import Layout from "./Layout";
@@ -98,9 +99,12 @@ export default function App() {
           <Layout>
             <Tabs value={activePanel} className="flex w-full flex-1 flex-col gap-0">
               <div className="contained outlined-side flex items-center justify-between gap-2 p-3 pt-5 pb-10">
-                <div className="flex items-center justify-between gap-2 text-sm">
-                  <PulseLogo />
-                  EchoTab
+                <div className="flex flex-col items-start gap-1">
+                  <div className="flex items-center gap-2 text-sm">
+                    <PulseLogo />
+                    EchoTab
+                  </div>
+                  <BridgeIndicator />
                 </div>
                 <div className="flex items-center gap-2">
                   <TabsList className="flex h-auto gap-2 rounded-full border bg-transparent p-0 dark:shadow-sm">
