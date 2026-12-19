@@ -20,7 +20,7 @@
 
 .echotab-root .tab-item:has(:focus-visible),
 .echotab-root
-  :is(.focus-ring, [cmdk-input], [role="tab"], .tab-item a, .tab-item button):focus-visible {
+  :is(.focus-ring, [cmdk-input], [role="tab"], [role="tabpanel"] button, .tab-item a, .tab-item button):focus-visible {
   outline: 2px solid var(--vector-highlight);
   outline-offset: -2px;
   box-shadow: inset 0 0 0 3px #073d0a;

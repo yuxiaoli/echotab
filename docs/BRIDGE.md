@@ -4,6 +4,8 @@ Use a dedicated Chrome profile for the first run. Register the paired Shared Bro
 
 Start `shared-browser-helper start --local`. Open EchoTab and compare the profile prefix at the top to `shared-browser bridge backends --json`. Hover for the full profile ID. The CLI can exit between requests.
 
+Use **Reload** on this extension's card in chrome://extensions after any in-place upgrade. Closing the browser alone can retain an earlier service worker. Verify the displayed extension version and confirm `sessions.list` appears in the EchoTab capabilities before running commands.
+
 | Indicator | Meaning |
 | --- | --- |
 | Grey Unknown or Connecting | Pending check, reconnect or expired evidence |
