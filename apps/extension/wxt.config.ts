@@ -5,8 +5,9 @@ import { defineConfig } from "wxt";
 export default defineConfig({
   modules: ["@wxt-dev/module-react", "@wxt-dev/auto-icons"],
   manifest: {
-    name: "EchoTab",
-    key: "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1vbwzQ2F4A5VLg8uPfIYFhn6ICcLLoQzgVMAQ0vN3T66cgk8N0zaktQfUtRRICVAiFG5jUZPAW10COYUmhc1NAt/0OXQmj4Z6Cq1/l/zc0UTbizQNLVI3hZXGkvBjS4Wne+iEMJcJ/AUHr8zmlBcRpotNpyfrxERPb1R/vud9zTXXn8xTxgSgmntzNyvTvLci5Wzcr0aDz3Ll6M7SUOcTDHpFIvTqHvCuOP5oCLMlI0WSA5zpt/RA5HmzPqM+aZoA6Uvo7dqo+p+suXmG1Cz3ZAdiubBdvDRh8/lpEmZzKkGsNq4QukK2hrmXgEDL14gRHKjd8rh+YlN643ed64y2QIDAQAB",
+    name: "EchoTab CLI Bridge",
+    // Install alongside stock EchoTab, with separate data and a stable native host allowlist.
+    key: "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtuq9D3QAH5oLL/dpuK8ja47DpZK/qgDBm7j8uUJXgKSAMf1D2Thn0pifqlBICC2i0On8gvS8RoHewZUaDXjfQ7/0i4ozUoqhYBX+bzNriVfVU8f4Qoisg/Vnx/AZAEeOcuI7U4SKHCPMqYONjVakXo/SZmThKyp7DRyh9IV0gs9rtoIRMoj31hqy1VzireN6u9mHQBZFKRXVnqA1Z70bYQsBrwHDSZSUONFMkBgrJOhMs1Ek1F1p628Gf8BramasbjTnc8T1Dp/O9K8ZnG3NbcXBpTiBlB57smbHCANCjje2WbbkjKw/hPvPllyjk6gCWycBsNrfKx3q59l0CWrIhQIDAQAB",
     permissions: [
       "tabs",
       "storage",
@@ -15,7 +16,12 @@ export default defineConfig({
       "favicon",
       "activeTab",
       "contextMenus",
+      "alarms",
+      "nativeMessaging",
+      "sessions",
+      "tabGroups",
     ],
+    optional_permissions: ["history", "downloads", "scripting"],
     host_permissions: ["<all_urls>"],
     web_accessible_resources: [
       {

@@ -2,6 +2,11 @@
 
 # EchoTab
 
+This fork includes a [local CLI bridge for Windows](docs/BRIDGE.md). It uses a separate
+extension ID, a per-user native host and the paired Shared Browser Helper. Use the
+[production build commands](scripts/commands.sh) to reproduce the unpacked extension.
+The stock Web Store version below does not include the bridge.
+
 ## Overview
 
 EchoTab is a keyboard-first Chrome extension for managing browser tabs. Save tabs, organize them with tags, and find them fast.

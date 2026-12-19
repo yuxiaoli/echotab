@@ -26,13 +26,14 @@ import { formatDistanceToNow } from "date-fns";
 import { AnimatePresence, motion } from "framer-motion";
 import { ComponentProps } from "react";
 
+import { SearchHit } from "../components/SearchHit";
 import { SortableHandle } from "../components/SortableList";
 import TabItem, { Favicon } from "../components/TabItem";
 import TagChipCombobox from "../components/tag/TagChipCombobox";
 import { Waveform } from "../components/Waveform";
 import { ActiveTab, Tag } from "../models";
 import { useSettingStore } from "../store/settingStore";
-import { tabStoreActions, tabStoreSelectionActions, useIsTabSelected } from "../store/tabStore";
+import { tabStoreActions, tabStoreSelectionActions, useIsTabSelected, useTabMatches } from "../store/tabStore";
 
 function TabMenu({
   tab,
@@ -148,6 +149,7 @@ function ActiveTabItem({
   const hideFavicons = useSettingStore((s) => s.settings.hideFavicons);
 
   const selected = useIsTabSelected(tab.id);
+  const matches = useTabMatches(tab.id);
 
   const handleFocusTab = async () => {
     await chrome.windows.update(tab.windowId, { focused: true });
@@ -167,6 +169,8 @@ function ActiveTabItem({
   return (
     <TabItem
       {...rest}
+      data-selected={selected}
+      title={<SearchHit text={tab.title} field="title" matches={matches} />}
       className={cn({ "border-border-active bg-card-active": selected }, className)}
       icon={
         // todo: clean up
@@ -214,7 +218,7 @@ function ActiveTabItem({
         <button
           className="focus-ring cursor-pointer overflow-hidden rounded-sm text-ellipsis whitespace-nowrap hover:underline"
           onClick={handleFocusTab}>
-          {tab.url}
+          <SearchHit text={tab.url} field="url" matches={matches} />
         </button>
       }
       actions={

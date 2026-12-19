@@ -51,3 +51,6 @@ keys.json
 storybook-static/
 
 whiteboard/
+
+refs/*
+!refs/.repos.json

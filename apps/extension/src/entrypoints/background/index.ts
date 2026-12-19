@@ -1,5 +1,6 @@
 import { uuidv7 } from "uuidv7";
 
+import { startBridge } from "~/bridge/background";
 import { MessageBus } from "~/messaging";
 import { SnapshotService, SnapshotStore } from "~/snapshot";
 import { cleanupValtioKeys, migrateFromValtio } from "~/store/migrate";
@@ -48,6 +49,7 @@ async function openOrCreateEchoTab() {
 
 export default defineBackground({
   main() {
+    startBridge();
     const extensionUrl = chrome.runtime.getURL("home.html");
 
     chrome.runtime.onInstalled.addListener(async (details) => {
@@ -143,7 +145,7 @@ export default defineBackground({
       }
     });
 
-    chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+    chrome.contextMenus.onClicked.addListener(async (info) => {
       if (info.menuItemId === "open") {
         await openOrCreateEchoTab();
       }
@@ -274,7 +276,7 @@ export default defineBackground({
         }
       });
 
-      chrome.tabs.onUpdated.addListener(async (tabId, _changeInfo, tab) => {
+      chrome.tabs.onUpdated.addListener(async (_tabId, _changeInfo, tab) => {
         const { activeTabId, activeWindowId } = await chrome.storage.session.get([
           "activeTabId",
           "activeWindowId",

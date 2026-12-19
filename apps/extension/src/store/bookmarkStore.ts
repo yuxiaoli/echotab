@@ -1,5 +1,4 @@
 import { toast } from "@echotab/ui/Toast";
-import Fuse from "fuse.js";
 import { memoize } from "proxy-memoize";
 import { uuidv7 } from "uuidv7";
 import { proxy, subscribe, useSnapshot } from "valtio";
@@ -15,6 +14,7 @@ import { canonicalizeURL } from "~/util/url";
 
 import { StoragePersistence } from "./persistence";
 import { List, SavedTab } from "./schema";
+import { tabSearch } from "./tabSearch";
 import { deleteTag, unassignedTag, useTagStore } from "./tagStore";
 
 export interface Filter {
@@ -62,7 +62,7 @@ const fuseOptions = {
   keys: [{ name: "title", weight: 2 }, "url"],
 };
 
-const bookmarkFuse = new Fuse([] as SavedTab[], fuseOptions);
+const bookmarkFuse = tabSearch<SavedTab>(fuseOptions);
 
 export const useBookmarkStore = create(
   subscribeWithSelector(() => ({
@@ -164,20 +164,19 @@ useBookmarkStore.subscribe((store) => {
 
 export const generateId = () => uuidv7();
 
+export function useBookmarkMatches(id: string) {
+  const filter = useBookmarkViewStore((state) => state.filter);
+  return filter.keywords.length ? bookmarkFuse.search(filter).get(id) : undefined;
+}
+
 export function filterTabs(tabs: SavedTab[], filter: Filter): Set<string> {
   if (filter.keywords.length + filter.tags.length === 0) {
     return new Set<string>();
   }
 
   const allIds = new Set(tabs.filter((t) => !t.pinned).map((t) => t.id));
-  const extendedPrefix = filter.looseMatch ? "" : "'";
-
   const fuseIds = filter.keywords.length
-    ? new Set(
-        bookmarkFuse
-          .search(`${extendedPrefix}${filter.keywords.map((kw) => kw.trim()).join(" ")}`)
-          .map((r) => r.item.id),
-      )
+    ? new Set(bookmarkFuse.search(filter).keys())
     : new Set(allIds);
 
   const tagIds = filter.tags.length

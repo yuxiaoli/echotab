@@ -8,14 +8,15 @@ import {
   Pencil1Icon,
   TrashIcon,
 } from "@radix-ui/react-icons";
-import { ComponentProps } from "react";
+import { ComponentProps, useRef, useState } from "react";
 
 import TagChip from "~/components/tag/TagChip";
 
+import { SearchHit } from "../components/SearchHit";
 import TabItem, { Favicon } from "../components/TabItem";
 import TagChipCombobox from "../components/tag/TagChipCombobox";
 import { SavedTab, Tag } from "../models";
-import { bookmarkStoreActions, useIsTabSelected } from "../store/bookmarkStore";
+import { bookmarkStoreActions, useBookmarkMatches, useIsTabSelected } from "../store/bookmarkStore";
 import { useSettingStore } from "../store/settingStore";
 import { unassignedTag, useTagsById } from "../store/tagStore";
 
@@ -42,6 +43,7 @@ function SavedTabItem({ currentGroupTagId, tab, ...rest }: Props) {
   const hideFavicons = useSettingStore((s) => s.settings.hideFavicons);
 
   const selected = useIsTabSelected(tab?.id);
+  const matches = useBookmarkMatches(tab.id);
 
   const combinedTags = Array.from(tab.tagIds)
     .map((id) => tagsById.get(id)!)
@@ -102,7 +104,7 @@ function SavedTabItem({ currentGroupTagId, tab, ...rest }: Props) {
             />
           ) : (
             <span key="value" className="truncate">
-              {tab.title}
+              <SearchHit text={tab.title} field="title" matches={matches} />
             </span>
           )}
         </>
@@ -136,7 +138,7 @@ function SavedTabItem({ currentGroupTagId, tab, ...rest }: Props) {
           target="_blank"
           rel="noreferrer"
           href={tab.url}>
-          {tab.url}
+          <SearchHit text={tab.url} field="url" matches={matches} />
         </a>
       }
       tab={tab}
@@ -151,7 +153,7 @@ function SavedTabItem({ currentGroupTagId, tab, ...rest }: Props) {
             size="icon-sm"
             side="top"
             tooltipText={tab.pinned ? "Unpin" : "Pin"}
-            onClick={(e) => {
+            onClick={() => {
               bookmarkStoreActions.togglePinTab(tab.id);
             }}>
             {tab.pinned ? (
