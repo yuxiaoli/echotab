@@ -4,7 +4,7 @@
 
 See [real Chrome screenshots and Windows results](windows-1.2.1/README.md). This is a local candidate. Select **Settings → Appearance → Accent Color** to choose Orange, Blue, Green, Purple, Electric Green (`#11FF00`) or Custom. Custom accepts a color picked from the palette or six hexadecimal digits with an optional #. Invalid input leaves the saved value intact. Changing themes keeps the selected accent.
 
-The single Local Helper indicator is under the upper-right controls. A native launch error means Chrome could not start the registered executable. Check its path and use the corrected Shared Browser managed launcher. A browser already started without the Windows command processor path needs a one-time relaunch by its owner. Ordinary bridge reconnection uses `echotab connect` with the same browser open.
+The Local Helper status sits immediately to the left of the three upper-right buttons. The connected dot uses OpenCLI's `#34C759` across themes and accent choices. Hover for the full profile ID and connection details. A native launch error means Chrome could not start the registered executable. Check its path and use the corrected Shared Browser managed launcher. A browser already started without the Windows command processor path needs a one-time relaunch by its owner. Ordinary bridge reconnection uses `echotab connect` with the same browser open.
 
 ## Install the published 1.1.0 on Windows x64
 
