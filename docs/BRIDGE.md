@@ -4,7 +4,7 @@
 
 See [real Chrome screenshots and Windows results](windows-1.2.1/README.md). This is a local candidate. Select **Settings → Appearance → Accent Color** to choose Orange, Blue, Green, Purple, Electric Green (`#11FF00`) or Custom. Custom accepts a color picked from the palette or six hexadecimal digits with an optional #. Invalid input leaves the saved value intact. Changing themes keeps the selected accent.
 
-The Local Helper status sits immediately to the left of the three upper-right buttons. The connected dot uses OpenCLI's `#34C759` across themes and accent choices. Hover for the full profile ID and connection details. A native launch error means Chrome could not start the registered executable. Check its path and use the corrected Shared Browser managed launcher. A browser already started without the Windows command processor path needs a one-time relaunch by its owner. Ordinary bridge reconnection uses `echotab connect` with the same browser open.
+The status beside the three upper-right buttons reads **Connected to Helper** or **Disconnected from Helper**. The tooltip and accessible name use the same wording. The connected dot uses OpenCLI's `#34C759` across themes and accent choices. Hover for the full profile ID and connection details. A native launch error means Chrome could not start the registered executable. Check its path and use the corrected Shared Browser managed launcher. A browser already started without the Windows command processor path needs a one-time relaunch by its owner. Ordinary bridge reconnection uses `echotab connect` with the same browser open.
 
 ## Install the published 1.1.0 on Windows x64
 
@@ -31,9 +31,9 @@ If the Helper restarts, run `echotab connect` again. If there is no usable port,
 
 | Indicator | Meaning |
 | --- | --- |
-| Grey Unknown or Connecting | Waiting for the worker or a handshake |
-| Green Connected | Verified on the current port. The worker clears this state on Helper or host disconnect |
-| Red Disconnected | Helper offline or port closed |
+| Grey Unknown or Connecting to Helper | Waiting for the worker or a handshake |
+| Green Connected to Helper | Verified on the current port. The worker clears this state on Helper or host disconnect |
+| Red Disconnected from Helper | Helper offline or port closed |
 | Red Error | Registration, version, permission, timeout or profile problem. Hover for details |
 
 ## Upgrade and uninstall

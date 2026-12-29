@@ -1,28 +1,31 @@
 # EchoTab 1.2.1 Windows acceptance · 2026-12-29
 
-[Extension build 6545bea](https://github.com/yuxiaoli/echotab/commit/6545bea39f14789525710f5ecd645b259de1dd24) · [Shared Browser launcher 711c5a3](https://github.com/yuxiaoli/shared-browser/commit/711c5a386936cf5b928acf6973c86f471128b6ae). Local candidates for joint review. No release or tag.
+[Extension build 6aab938](https://github.com/yuxiaoli/echotab/commit/6aab938a028c9d48e29d88ebc29373e3854a0f40) · [Shared Browser launcher 711c5a3](https://github.com/yuxiaoli/shared-browser/commit/711c5a386936cf5b928acf6973c86f471128b6ae). Local candidates for joint review. No release or tag.
 
 ```text
-a28c53a40469483f00ef5d7ecfdd7794699a7116e9cacd65838e44ba4e7d4cb8  echotab-chrome-mv3-6545bea39f14.zip
+38c19c40bc3bb46ec93b2160d3b41e2bb82e51ceda58425979a10e8b1cab5d45  echotab-chrome-mv3-6aab938a028c.zip
 f901ed496d8340b9dcca1a77129ec1fa1800d2362b0a615f28e71bdd91497eda  shared-browser-bridge-win-x64.zip
 ```
 
 ## Upper-right toolbar in Windows Chrome 158.0.8127.89
 
-The installed OpenCLI extension (manifest 1.0.28 in OpenCLI-2.1.0) sets the connected state and “Connected to daemon” in `popup.js` lines 35–36. Its `popup.html` line 45 gives `.dot.connected` the color `#34c759`. EchoTab uses the same 8 px green dot beside a text label, with a short separator before the three actions. The label grows to the left so the buttons stay put.
+The installed OpenCLI extension (manifest 1.0.28 in OpenCLI-2.1.0) sets the connected state and “Connected to daemon” in `popup.js` lines 35–36. Its `popup.html` line 45 gives `.dot.connected` the color `#34c759`. EchoTab uses the same 8 px green dot beside a text label, with a short separator before the three actions. The visible status, accessible name and tooltip all use **Connected to Helper** or **Disconnected from Helper**. The tooltip and accessible description retain the profile identifier and any recovery instructions. The wire protocol stays unchanged.
 
-| Verified handshake | Disposable Native Host stopped |
+To upgrade a 1.2.1 preview, verify the ZIP name and digest above. Extract it to an empty staging directory. Disable only the candidate extension, back up its compiled folder and replace the contents at the same path. Enable it and reload the extension card. Keep the current matching toolkit and registration. No Chrome restart is needed.
+
+| Connected to Helper | Disconnected from Helper |
 |---|---|
-| ![Connected](connected.png) | ![Disconnected](disconnected.png) |
+| ![Connected to Helper](connected.png) | ![Disconnected from Helper](disconnected.png) |
 | [375 px connected](narrow.png) | [375 px disconnected](disconnected-375.png) |
+| [320 px connected](connected-320.png) | [320 px disconnected](disconnected-320.png) |
 
 These screenshots show the unpacked production ZIP in disposable, signed-out profiles on Windows x64. Chrome ran headless. The UI check used the 1.2.1 Client and cmd2 shell, the installed 1.2.1 Host (its running executable matched the SHA-256 of the Native Host binary inside the toolkit) and the existing Local Helper. All 16 files read back identically to the ZIP. The ID remained `gegdkpoikeoneailhjnjejbbjnnklbab`.
 
-1. `shared-browser.exe echotab connect --profile <test-uuid> --json` returned Connected in 4.390 s. The indicator computed to `rgb(52, 199, 89)`.
-2. Stopping only the verified Native Host child of the disposable Chrome process changed the text to Disconnected. `echotab status --profile <test-uuid> --json` returned `EXTENSION_NOT_READY` in 1.359 s.
-3. Reloading the EchoTab page restored the connection. In cmd2, `echotab connect --profile <test-uuid> --json` confirmed the same profile and session in 2.343 s. A second CLI connect and cmd2 status verified that identity again. A loopback tab returned HTTP 200 with the expected title and URL, then closed. Timings include process startup.
-4. Both states passed at 1140, 832, 831, 768, 416, 415, 400, 375, 374, 360, 359 and 320 CSS px. All 24 checks found one status, three buttons, a zero vertical center offset, a fixed right edge for each width, no overlap with the neighboring group and matching tooltip and accessible details.
-5. With only COMSPEC removed, Chrome showed the [native launch error](launch-failed.png). The Shared Browser status assertion was also run against live 1.1.0 and current 1.2.1 extension pages.
+1. `shared-browser.exe echotab connect --profile <test-uuid> --json` completed in 4.593 s and the extension displayed Connected to Helper. The indicator computed to `rgb(52, 199, 89)`.
+2. Stopping only the verified Native Host child of the disposable Chrome process changed the text to Disconnected from Helper. `echotab status --profile <test-uuid> --json` returned `EXTENSION_NOT_READY` in 1.813 s.
+3. Reloading the EchoTab page restored the connection. In cmd2, `echotab connect --profile <test-uuid> --json` confirmed the same profile and session in 3.297 s. A second CLI connect and cmd2 status verified that identity again. A loopback tab returned HTTP 200 with the expected title and URL, then closed. Timings include process startup.
+4. Both states passed at 1140, 936, 900, 832, 831, 768, 512, 496, 495, 448, 416, 415, 400, 390, 375, 374, 368, 360, 359 and 320 CSS px. Across 40 checks the labels fit without clipping. All three buttons remained 32 px wide and vertically centered. Their right edge and the position of the Tabs control stayed fixed between states. The text occupied two lines below 496 px and one line at larger widths.
+5. Chrome's accessibility snapshots reported one status named “Connected to Helper” or “Disconnected from Helper”. The test compared the visible label and accessible description to the full title. With only COMSPEC removed, Chrome showed the [native launch error](launch-failed.png).
 
 ## Appearance
 
@@ -34,7 +37,7 @@ These screenshots show the unpacked production ZIP in disposable, signed-out pro
 
 - The original four options (Orange, Blue, Green, Purple) and Electric Green each survived a real reload. The test checked the selected toggle, persisted `echotab-settings` value, computed `--primary` and `--ring`.
 - Invalid `#ZZZ` was marked invalid and retained `#11FF00`. Typing `12abef` saved `#12ABEF`. Selecting `#D92378` via the native color input updated the hex field, survived reload and stayed selected under dark, light and system settings. The test drove the input through Playwright, without automating the OS color dialogue.
-- 13/13 extension tests passed. The production build passed. The full TypeScript check still reports 76 diagnostics. Comparing the same dependency tree with sources from `6ad86f1` yielded the same 76 by file, diagnostic code and message.
+- 14/14 extension tests passed. The production build passed. The full TypeScript check still reports 76 diagnostics. Comparing the same dependency tree with sources from `6ad86f1` yielded the same 76 by file, diagnostic code and message.
 
 ## Earlier Windows launcher checks
 
