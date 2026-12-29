@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 
-import { statusChannel, type BridgeStatus } from "./status";
+import { describeBridgeStatus, statusChannel, type BridgeStatus } from "./status";
 
 const unknown: BridgeStatus = { state: "Unknown" };
 const colors = {
   Unknown: "#9299a2",
   Connecting: "#9299a2",
-  Connected: "#11FF00",
+  Connected: "#34C759",
   Disconnected: "#ef4444",
   Error: "#ef4444",
 };
@@ -52,22 +52,25 @@ export function BridgeIndicator() {
     };
   }, []);
 
-  const { state, reason, profile } = status;
+  const { label, detail, tooltip } = describeBridgeStatus(status);
   return (
     <span
-      role="status"
+      role="group"
       aria-label="Local Helper"
-      title={[reason, profile && `Profile ${profile}`].filter(Boolean).join(" · ")}
-      className="text-muted-foreground inline-flex items-center gap-1.5 text-xs">
+      title={tooltip}
+      className="text-foreground/80 inline-flex items-center justify-end gap-2 text-[13px] leading-5 font-medium max-[496px]:gap-1.5 max-[496px]:text-xs">
       <span
         aria-hidden="true"
-        className="size-2 rounded-full border border-black/25"
-        style={{ backgroundColor: colors[state] }}
+        className="size-2 shrink-0 rounded-full"
+        style={{ backgroundColor: colors[status.state] }}
       />
-      {state}
-      {profile && (
-        <span className="hidden font-mono text-[10px] md:inline">{profile.slice(0, 8)}</span>
-      )}
+      <span
+        role="status"
+        aria-label={label}
+        aria-description={detail || undefined}
+        className="max-[496px]:max-w-20 max-[496px]:text-balance min-[496px]:whitespace-nowrap">
+        {label}
+      </span>
     </span>
   );
 }

@@ -18,6 +18,11 @@ function failure(code: string): BridgeStatus {
       return { state: "Error", reason: "Handshake timed out. Run echotab connect again" };
     case "HOST_NOT_REGISTERED":
       return { state: "Error", reason: "Register the native host and reopen EchoTab" };
+    case "HOST_LAUNCH_FAILED":
+      return {
+        state: "Error",
+        reason: "Chrome could not start the native host. Check its executable and the managed browser launcher (COMSPEC)",
+      };
     default:
       return { state: "Disconnected", reason: "Start the local Helper and run echotab connect" };
   }
@@ -108,6 +113,7 @@ export function startBridge() {
       const reason = chrome.runtime.lastError?.message ?? "";
       if (/forbidden|denied/i.test(reason)) return drop("UNAUTHORIZED");
       if (/not found|not registered/i.test(reason)) return drop("HOST_NOT_REGISTERED");
+      if (/failed to start native messaging host/i.test(reason)) return drop("HOST_LAUNCH_FAILED");
       drop();
     });
     port.onMessage.addListener(async (message) => {

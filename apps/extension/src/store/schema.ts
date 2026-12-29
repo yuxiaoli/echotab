@@ -84,7 +84,32 @@ export const accentColors = {
   Blue: "oklch(0.47 0.26 263.61)",
   Green: "oklch(0.53 0.25 145.77)",
   Purple: "oklch(0.57 0.27 337.5)",
+  "Electric Green": "#11FF00",
 };
+
+export const defaultAccentColor = accentColors["Electric Green"];
+
+// The old cmdtab-ui-store saved the HSL components of the selected preset.
+const legacyAccents = new Map([
+  ["20.5 90.2% 48.2%", accentColors.Orange],
+  ["241 95% 63%", accentColors.Blue],
+  ["158.11 86.05% 41.91%", accentColors.Green],
+  ["311.35 93.94% 41.49%", accentColors.Purple],
+]);
+
+export function parseAccentHex(value: string) {
+  const match = /^#?([a-f\d]{6})$/i.exec(value.trim());
+  return match?.[1] ? `#${match[1].toUpperCase()}` : null;
+}
+
+export const AccentColorSchema = z
+  .string()
+  .transform((value) =>
+    Object.values(accentColors).includes(value)
+      ? value
+      : (legacyAccents.get(value) ?? parseAccentHex(value) ?? defaultAccentColor),
+  )
+  .catch(defaultAccentColor);
 
 export const SettingsSchema = z.object({
   id: z.string(),
@@ -95,7 +120,7 @@ export const SettingsSchema = z.object({
   clipboardFormat: z.enum(ClipboardFormat).default(ClipboardFormat.Text),
   clipboardIncludeTags: z.boolean().default(false),
   activePanel: z.enum(Panel).default(Panel.Tabs),
-  accentColor: z.string().default(accentColors.Orange),
+  accentColor: AccentColorSchema,
   listPublishingEnabled: z.boolean().default(false),
   updatedAt: z.string(),
   enableNewTab: z.boolean().default(false),

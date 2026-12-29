@@ -192,7 +192,7 @@ export default function TagHeader({
             className={cn(
               "text-muted-foreground max-w-[30cqw] overflow-hidden text-sm text-ellipsis whitespace-nowrap transition-colors duration-300",
               {
-                "text-primary": highlighted,
+                "bg-primary text-primary-foreground rounded-sm": highlighted,
               },
             )}>
             {tagsById.get(Number(tag.id))?.name}

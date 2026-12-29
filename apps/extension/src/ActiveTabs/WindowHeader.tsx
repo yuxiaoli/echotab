@@ -124,7 +124,7 @@ export default function WindowHeader({
             className={cn(
               "text-muted-foreground focus-ring rounded-sm text-sm transition-colors duration-300",
               {
-                "text-primary": isHighlighted,
+                "bg-primary text-primary-foreground": isHighlighted,
               },
             )}
             onClick={() => tabStoreActions.focusWindow(window.id)}>
