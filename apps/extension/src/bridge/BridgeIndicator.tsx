@@ -53,21 +53,20 @@ export function BridgeIndicator() {
   }, []);
 
   const { state, reason, profile } = status;
+  const detail = [reason, profile && `Profile ${profile}`].filter(Boolean).join(" · ");
   return (
     <span
       role="status"
       aria-label="Local Helper"
-      title={[reason, profile && `Profile ${profile}`].filter(Boolean).join(" · ")}
-      className="text-muted-foreground inline-flex items-center gap-1.5 text-xs">
+      aria-description={detail || undefined}
+      title={detail}
+      className="text-muted-foreground inline-flex items-center gap-1.5 text-xs whitespace-nowrap">
       <span
         aria-hidden="true"
         className="size-2 rounded-full border border-black/25"
         style={{ backgroundColor: colors[state] }}
       />
       {state}
-      {profile && (
-        <span className="hidden font-mono text-[10px] md:inline">{profile.slice(0, 8)}</span>
-      )}
     </span>
   );
 }

@@ -27,7 +27,7 @@ export class StoragePersistence<T> {
     this.key = options.key;
     this.version = options.version ?? 1;
 
-    this.debouncedSave = debounce((data: T) => {
+    const save = (data: T) => {
       this.lastKnownData = data;
       ChromeLocalStorage.setItem(this.key, {
         data,
@@ -35,7 +35,9 @@ export class StoragePersistence<T> {
         version: this.version,
       } satisfies Wrapper<T>);
       logger.debug("saved");
-    }, options.debounceMs ?? DEFAULT_DEBOUNCE_MS);
+    };
+    this.debouncedSave =
+      options.debounceMs === 0 ? save : debounce(save, options.debounceMs ?? DEFAULT_DEBOUNCE_MS);
   }
 
   async load(): Promise<T | null> {
@@ -43,7 +45,7 @@ export class StoragePersistence<T> {
     if (!stored) return null;
 
     const wrapper = stored as unknown as Wrapper<T>;
-    const data = (wrapper as any)?.data ?? (stored as T);
+    const data = wrapper?.data ?? (stored as T);
     this.lastKnownData = data;
 
     return data;

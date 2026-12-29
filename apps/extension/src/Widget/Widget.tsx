@@ -15,7 +15,8 @@ import { Badge } from "@echotab/ui/Badge";
 import TagChip from "../components/tag/TagChip";
 import { MessageBus } from "../messaging";
 import PulseLogo from "../PulseLogo";
-import { subscribeSettingStore, useSettingStore } from "../store/settingStore";
+import { accentTokens } from "../store/accent";
+import { useSettingStore } from "../store/settingStore";
 import { tabStoreActions } from "../store/tabStore";
 import { tagStoreActions, unassignedTag, useTagStore } from "../store/tagStore";
 import { getWidgetRoot } from "./util";
@@ -59,7 +60,7 @@ function Widget({ onClose }: Props) {
   const tags = useTagStore((s) => s.tags);
   const { theme: settingsTheme, accentColor } = useSettingStore((s) => s.settings);
 
-  subscribeSettingStore();
+  const accentStyle = useMemo(() => accentTokens(accentColor), [accentColor]);
 
   const [closeAfterSave, setCloseAfterSave] = useState(true);
   const [takeSnapshot, setTakeSnapshot] = useState(true);
@@ -182,7 +183,7 @@ function Widget({ onClose }: Props) {
   return (
     <motion.main
       className={cn("echotab-root rounded-xl", theme)}
-      style={{ "--primary": accentColor } as CSSProperties}
+      style={accentStyle as CSSProperties}
       initial={{ opacity: 0, y: 20, filter: "blur(5px)" }}
       animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
       exit={{ opacity: 0, y: -20, filter: "blur(5px)" }}

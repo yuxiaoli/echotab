@@ -3,8 +3,9 @@ import { subscribeWithSelector } from "zustand/middleware";
 
 import { getRootElement } from "~/util/dom";
 
+import { accentTokens } from "./accent";
 import { StoragePersistence } from "./persistence";
-import { accentColors, ClipboardFormat, Panel, Settings, Theme } from "./schema";
+import { accentColors, AccentColorSchema, ClipboardFormat, Panel, Settings, Theme } from "./schema";
 
 export interface RecentlyClosedStore {
   initialized: boolean;
@@ -17,7 +18,7 @@ export const storageKey = `echotab-settings`;
 const persistence = new StoragePersistence<{
   settings: Settings;
   activePanel: Panel;
-}>({ key: storageKey });
+}>({ key: storageKey, debounceMs: 0 });
 
 export const useSettingStore = create(
   subscribeWithSelector(() => ({
@@ -41,13 +42,20 @@ export const useSettingStore = create(
 export const initStore = async () => {
   const stored = await persistence.load();
   if (stored) {
-    useSettingStore.setState({ settings: stored.settings, activePanel: stored.activePanel });
+    const settings = {
+      ...stored.settings,
+      accentColor: AccentColorSchema.parse(stored.settings.accentColor),
+    };
+    useSettingStore.setState({ settings, activePanel: stored.activePanel });
   }
   useSettingStore.setState({ initialized: true });
 };
 
-useSettingStore.subscribe((store) => {
-  if (store.initialized) {
+useSettingStore.subscribe((store, previous) => {
+  if (
+    store.initialized &&
+    (store.settings !== previous.settings || store.activePanel !== previous.activePanel)
+  ) {
     persistence.save({ settings: store.settings, activePanel: store.activePanel });
   }
 });
@@ -116,8 +124,11 @@ export function subscribeSettingStore() {
     (s) => s.settings.accentColor,
     (accentColor) => {
       const root = getRootElement();
-      root.style.setProperty("--primary", accentColor);
+      for (const [name, value] of Object.entries(accentTokens(accentColor))) {
+        root.style.setProperty(name, value);
+      }
     },
+    { fireImmediately: true },
   );
 }
 
