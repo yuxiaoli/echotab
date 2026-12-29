@@ -87,6 +87,16 @@ export const accentColors = {
   "Electric Green": "#11FF00",
 };
 
+export const defaultAccentColor = accentColors["Electric Green"];
+
+// The old cmdtab-ui-store saved the HSL components of the selected preset.
+const legacyAccents = new Map([
+  ["20.5 90.2% 48.2%", accentColors.Orange],
+  ["241 95% 63%", accentColors.Blue],
+  ["158.11 86.05% 41.91%", accentColors.Green],
+  ["311.35 93.94% 41.49%", accentColors.Purple],
+]);
+
 export function parseAccentHex(value: string) {
   const match = /^#?([a-f\d]{6})$/i.exec(value.trim());
   return match?.[1] ? `#${match[1].toUpperCase()}` : null;
@@ -97,9 +107,9 @@ export const AccentColorSchema = z
   .transform((value) =>
     Object.values(accentColors).includes(value)
       ? value
-      : (parseAccentHex(value) ?? accentColors.Orange),
+      : (legacyAccents.get(value) ?? parseAccentHex(value) ?? defaultAccentColor),
   )
-  .catch(accentColors.Orange);
+  .catch(defaultAccentColor);
 
 export const SettingsSchema = z.object({
   id: z.string(),

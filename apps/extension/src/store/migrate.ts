@@ -3,7 +3,7 @@ import { uuidv7 } from "uuidv7";
 import ChromeLocalStorage from "~/util/ChromeLocalStorage";
 import { createLogger } from "~/util/Logger";
 
-import { accentColors, Panel, Theme } from "./schema";
+import { AccentColorSchema, Panel, Theme } from "./schema";
 
 const logger = createLogger("StoreMigration");
 
@@ -167,7 +167,7 @@ const migrations: MigrationMapping[] = [
           theme: mapTheme(oldSettings.theme),
           clipboardFormat: oldSettings.clipboardFormat || "Text",
           clipboardIncludeTags: oldSettings.clipboardIncludeTags ?? false,
-          accentColor: accentColors.Orange,
+          accentColor: AccentColorSchema.parse(oldSettings.primaryColor),
           updatedAt: new Date().toISOString(),
         };
 

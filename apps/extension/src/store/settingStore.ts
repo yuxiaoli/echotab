@@ -5,7 +5,14 @@ import { getRootElement } from "~/util/dom";
 
 import { accentTokens } from "./accent";
 import { StoragePersistence } from "./persistence";
-import { accentColors, AccentColorSchema, ClipboardFormat, Panel, Settings, Theme } from "./schema";
+import {
+  AccentColorSchema,
+  ClipboardFormat,
+  defaultAccentColor,
+  Panel,
+  Settings,
+  Theme,
+} from "./schema";
 
 export interface RecentlyClosedStore {
   initialized: boolean;
@@ -29,7 +36,7 @@ export const useSettingStore = create(
       theme: Theme.System,
       clipboardFormat: ClipboardFormat.Text,
       clipboardIncludeTags: false,
-      accentColor: accentColors.Orange,
+      accentColor: defaultAccentColor,
       listPublishingEnabled: false,
       enableNewTab: false,
     } as Settings,

@@ -46,7 +46,26 @@ test("the same setting round-trips through each theme and supplies readable high
   }
 });
 
-test("a missing or invalid old accent preserves the rest of the settings", () => {
+test("a new profile defaults to Electric Green without replacing a saved Orange choice", () => {
+  const settings = { id: "one", updatedAt: "today" };
+  assert.equal(SettingsSchema.parse(settings).accentColor, "#11FF00");
+  const saved = SettingsSchema.parse({ ...settings, accentColor: accentColors.Orange });
+  assert.equal(saved.accentColor, accentColors.Orange);
+});
+
+test("the original primary color values keep their matching Appearance presets", () => {
+  for (const [accentColor, expected] of [
+    ["20.5 90.2% 48.2%", accentColors.Orange],
+    ["241 95% 63%", accentColors.Blue],
+    ["158.11 86.05% 41.91%", accentColors.Green],
+    ["311.35 93.94% 41.49%", accentColors.Purple],
+  ]) {
+    const saved = SettingsSchema.parse({ id: "one", updatedAt: "today", accentColor });
+    assert.equal(saved.accentColor, expected);
+  }
+});
+
+test("a missing or invalid accent falls back to Electric Green and keeps the rest of the settings", () => {
   for (const accentColor of [undefined, "", null, "custom", "url(example)"]) {
     const saved = SettingsSchema.parse({
       id: "one",
@@ -54,7 +73,7 @@ test("a missing or invalid old accent preserves the rest of the settings", () =>
       theme: Theme.Dark,
       accentColor,
     });
-    assert.equal(saved.accentColor, accentColors.Orange);
+    assert.equal(saved.accentColor, "#11FF00");
     assert.equal(saved.theme, Theme.Dark);
   }
 });
