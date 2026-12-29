@@ -6,10 +6,26 @@ import { collect } from "../src/bridge/archive";
 import { startBridge } from "../src/bridge/background";
 import { safeUrl } from "../src/bridge/browser";
 import { execute } from "../src/bridge/commands";
-import { statusChannel, type BridgeStatus } from "../src/bridge/status";
+import { describeBridgeStatus, statusChannel, type BridgeStatus } from "../src/bridge/status";
 import { tabSearch } from "../src/store/tabSearch";
 
 const site = "https://example.test";
+
+test("Helper labels and tooltips use the same full wording and preserve connection details", () => {
+  const online = describeBridgeStatus({ state: "Connected", profile: "one" });
+  assert.equal(online.label, "Connected to Helper");
+  assert.equal(online.tooltip, "Connected to Helper · Profile one");
+  const offline = describeBridgeStatus({
+    state: "Disconnected",
+    profile: "two",
+    reason: "Reopen EchoTab",
+  });
+  assert.equal(offline.label, "Disconnected from Helper");
+  assert.equal(offline.detail, "Reopen EchoTab · Profile two");
+  assert.equal(offline.tooltip, "Disconnected from Helper · Reopen EchoTab · Profile two");
+  assert.equal(describeBridgeStatus({ state: "Connecting" }).tooltip, "Connecting to Helper");
+});
+
 const tab = { id: 1, windowId: 1, active: true, title: "Sample", url: site + "/one?key=omit#omit" };
 const sameUrl = { ...tab, id: 2, active: false };
 const hidden = { ...tab, id: 3, windowId: 2, title: "omit", incognito: true };

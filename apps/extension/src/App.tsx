@@ -98,7 +98,7 @@ export default function App() {
         <TooltipProvider>
           <Layout>
             <Tabs value={activePanel} className="flex w-full flex-1 flex-col gap-0">
-              <div className="contained outlined-side grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-3 px-3 pt-5 pb-7 max-[416px]:px-1 min-[832px]:grid-cols-[1fr_auto_1fr]">
+              <div className="contained outlined-side grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-3 px-3 pt-5 pb-7 max-[416px]:px-1 min-[832px]:grid-cols-[1fr_auto_minmax(20rem,1fr)]">
                 <div className="flex h-10 items-center gap-2 text-sm max-[416px]:gap-1 max-[375px]:text-xs">
                   <PulseLogo />
                   <span className="max-[360px]:sr-only">EchoTab</span>
