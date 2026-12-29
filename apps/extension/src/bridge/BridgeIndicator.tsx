@@ -60,7 +60,7 @@ export function BridgeIndicator() {
       aria-label="Local Helper"
       aria-description={detail || undefined}
       title={detail}
-      className="text-foreground/80 inline-flex items-center justify-end gap-2 text-[13px] leading-5 font-medium whitespace-nowrap max-[400px]:gap-1.5 max-[400px]:text-xs">
+      className="text-foreground/80 inline-flex items-center justify-end gap-2 text-[13px] leading-5 font-medium whitespace-nowrap max-[416px]:gap-1.5 max-[416px]:text-xs">
       <span
         aria-hidden="true"
         className="size-2 shrink-0 rounded-full"
