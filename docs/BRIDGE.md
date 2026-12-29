@@ -2,7 +2,7 @@
 
 ## 1.2.1 joint acceptance
 
-See [real Chrome screenshots and Windows results](windows-1.2.1/README.md). This is a local candidate. Select **Settings → Appearance → Accent Color** to choose Orange, Blue, Green, Purple, Electric Green (`#11FF00`) or Custom. Custom accepts a color picked from the palette or six hexadecimal digits with an optional #. Invalid input leaves the saved value intact. Changing themes keeps the selected accent.
+See [real Chrome screenshots and Windows results](windows-1.2.1/README.md). This fork defaults to **Electric Green** (`#11FF00`) on a new profile or when a valid saved accent is missing. Upgrades preserve selected presets, including Orange, and custom colors. Select **Settings → Appearance → Accent Color** to choose Orange, Blue, Green, Purple, Electric Green (`#11FF00`) or Custom. Custom accepts a color picked from the palette or six hexadecimal digits with an optional #. Invalid input leaves the saved value intact. Changing themes keeps the selected accent.
 
 The status beside the three upper-right buttons reads **Connected to Helper** or **Disconnected from Helper**. The tooltip and accessible name use the same wording. The connected dot uses OpenCLI's `#34C759` across themes and accent choices. Hover for the full profile ID and connection details. A native launch error means Chrome could not start the registered executable. Check its path and use the corrected Shared Browser managed launcher. A browser already started without the Windows command processor path needs a one-time relaunch by its owner. Ordinary bridge reconnection uses `echotab connect` with the same browser open.
 

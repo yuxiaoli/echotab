@@ -1,17 +1,35 @@
 # EchoTab 1.2.1 Windows acceptance · 2026-12-29
 
-[Extension build 6aab938](https://github.com/yuxiaoli/echotab/commit/6aab938a028c9d48e29d88ebc29373e3854a0f40) · [Shared Browser launcher 711c5a3](https://github.com/yuxiaoli/shared-browser/commit/711c5a386936cf5b928acf6973c86f471128b6ae). Local candidates for joint review. No release or tag.
+[Extension build 5234def](https://github.com/yuxiaoli/echotab/commit/5234def89ca4de6988600f936df293224a23806e) · [Shared Browser launcher 711c5a3](https://github.com/yuxiaoli/shared-browser/commit/711c5a386936cf5b928acf6973c86f471128b6ae). Local candidates for joint review. No release or tag.
 
 ```text
-38c19c40bc3bb46ec93b2160d3b41e2bb82e51ceda58425979a10e8b1cab5d45  echotab-chrome-mv3-6aab938a028c.zip
+15765221636810d5ba50647f2f82176446ecf1adf94cba83842a6b8dff6a67cb  echotab-chrome-mv3-5234def89ca4.zip
 f901ed496d8340b9dcca1a77129ec1fa1800d2362b0a615f28e71bdd91497eda  shared-browser-bridge-win-x64.zip
 ```
 
-## Upper-right toolbar in Windows Chrome 158.0.8127.89
+## Electric Green default · Chrome 158.0.8127.89
+
+New profiles start with **Electric Green** (`#11FF00`). A valid saved accent always wins, including Orange. Older previews cannot distinguish an explicit Orange selection from their saved default. We preserve both. If the accent is absent or invalid, the existing preference parser uses Electric Green and keeps other settings.
+
+| First opening of Appearance | Home page before choosing an accent |
+|---|---|
+| ![Electric Green preselected](default-settings.png) | ![Default and Connected to Helper](fresh.png) |
+
+- Verified every file in the unpacked production ZIP against its archive (16/16) and confirmed extension ID `gegdkpoikeoneailhjnjejbbjnnklbab`. Tests used disposable, signed-out Windows Chrome profiles. No changes to the running acceptance profile or Host registration.
+- On first open, the selected toggle, persisted preference, primary token and focus ring all used `#11FF00`. The dot beside **Connected to Helper** stayed `#34C759` in light and [dark mode](dark-default.png). The connected layout passed at 20 widths from 320 to 1140 CSS px.
+- The existing registered Host pointed to the 1.3.0-rc.2 toolkit during this run. The 1.2.1 Client's targeted `echotab connect` succeeded in 1.984 s. In cmd2, `echotab status` confirmed the same profile and session in 3.063 s.
+- Two separate profiles loaded the previous ZIP (`6aab938`), selected dark mode and either [Orange](upgrade-orange.png) or [Custom #12ABEF](upgrade-custom.png), then upgraded in place through the Chrome card's Reload action. Both switched to the new compiled page and retained the complete saved settings object and bridge profile ID.
+- The real importer also restored [Purple and dark mode](legacy-purple.png) from a synthetic legacy `cmdtab-ui-store-1` record. Each of the four historical HSL values maps to its original preset. Existing modern settings take priority.
+- All five presets, valid and invalid hex edits, the native color input, theme changes and reload passed. The production build and 16/16 tests passed. The TypeScript comparison reported the same 76 diagnostics as develop.
+
+To upgrade a 1.2.1 preview, verify the ZIP name and digest above. Extract it to an empty staging directory. Disable only the candidate extension, back up its compiled folder and replace the contents at the same path. Enable it and reload the extension card. Keep the current matching toolkit and registration. No Chrome restart is needed.
+
+## Earlier toolbar checks · 6aab938
+
+The following screenshots and timings document the [earlier candidate](https://github.com/yuxiaoli/echotab/commit/6aab938a028c9d48e29d88ebc29373e3854a0f40) with the 1.2.1 Native Host. The default color follow-up did not repeat the Host interruption or Helper restart.
 
 The installed OpenCLI extension (manifest 1.0.28 in OpenCLI-2.1.0) sets the connected state and “Connected to daemon” in `popup.js` lines 35–36. Its `popup.html` line 45 gives `.dot.connected` the color `#34c759`. EchoTab uses the same 8 px green dot beside a text label, with a short separator before the three actions. The visible status, accessible name and tooltip all use **Connected to Helper** or **Disconnected from Helper**. The tooltip and accessible description retain the profile identifier and any recovery instructions. The wire protocol stays unchanged.
 
-To upgrade a 1.2.1 preview, verify the ZIP name and digest above. Extract it to an empty staging directory. Disable only the candidate extension, back up its compiled folder and replace the contents at the same path. Enable it and reload the extension card. Keep the current matching toolkit and registration. No Chrome restart is needed.
 
 | Connected to Helper | Disconnected from Helper |
 |---|---|
