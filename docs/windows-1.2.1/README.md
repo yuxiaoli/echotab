@@ -1,5 +1,9 @@
 # EchoTab 1.2.1 Windows acceptance · 2026-12-29
 
+The [current icon candidate, checksum, upgrade steps and Windows screenshots](ICONS.md) cover build `68a6d865d70e`. The earlier builds below document the accent preference and connection work.
+
+## Earlier default accent candidate
+
 [Extension build 5234def](https://github.com/yuxiaoli/echotab/commit/5234def89ca4de6988600f936df293224a23806e) · [Shared Browser launcher 711c5a3](https://github.com/yuxiaoli/shared-browser/commit/711c5a386936cf5b928acf6973c86f471128b6ae). Local candidates for joint review. No release or tag.
 
 ```text
