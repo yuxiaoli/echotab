@@ -6,7 +6,7 @@ const unknown: BridgeStatus = { state: "Unknown" };
 const colors = {
   Unknown: "#9299a2",
   Connecting: "#9299a2",
-  Connected: "#11FF00",
+  Connected: "#34C759",
   Disconnected: "#ef4444",
   Error: "#ef4444",
 };
@@ -60,10 +60,10 @@ export function BridgeIndicator() {
       aria-label="Local Helper"
       aria-description={detail || undefined}
       title={detail}
-      className="text-muted-foreground inline-flex items-center gap-1.5 text-xs whitespace-nowrap">
+      className="text-foreground/80 inline-flex items-center justify-end gap-2 text-[13px] leading-5 font-medium whitespace-nowrap max-[400px]:gap-1.5 max-[400px]:text-xs">
       <span
         aria-hidden="true"
-        className="size-2 rounded-full border border-black/25"
+        className="size-2 shrink-0 rounded-full"
         style={{ backgroundColor: colors[state] }}
       />
       {state}

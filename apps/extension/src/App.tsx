@@ -98,12 +98,12 @@ export default function App() {
         <TooltipProvider>
           <Layout>
             <Tabs value={activePanel} className="flex w-full flex-1 flex-col gap-0">
-              <div className="contained outlined-side grid grid-cols-[1fr_auto] items-start gap-x-2 gap-y-3 px-3 pt-5 pb-6 sm:grid-cols-[1fr_auto_1fr]">
-                <div className="flex h-10 items-center gap-2 text-sm">
+              <div className="contained outlined-side grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-3 px-3 pt-5 pb-7 max-[400px]:px-1 min-[832px]:grid-cols-[1fr_auto_1fr]">
+                <div className="flex h-10 items-center gap-2 text-sm max-[400px]:gap-1">
                   <PulseLogo />
-                  EchoTab
+                  <span className="max-[360px]:sr-only">EchoTab</span>
                 </div>
-                <div className="col-span-2 row-start-2 flex justify-center sm:col-span-1 sm:col-start-2 sm:row-start-1">
+                <div className="col-span-2 row-start-2 flex justify-center min-[832px]:col-span-1 min-[832px]:col-start-2 min-[832px]:row-start-1">
                   <TabsList className="flex h-auto gap-2 rounded-full border bg-transparent p-0 dark:shadow-sm">
                     <div className="bg-surface-2 relative grid grid-cols-2 rounded-full">
                       <span
@@ -142,9 +142,10 @@ export default function App() {
                     </div>
                   </TabsList>
                 </div>
-                <div className="flex flex-col items-center gap-1.5 justify-self-end pt-1">
-                  <NavMenu />
+                <div className="flex items-center justify-self-end gap-3 max-[400px]:gap-2">
                   <BridgeIndicator />
+                  <span aria-hidden="true" className="bg-border h-4 w-px" />
+                  <NavMenu />
                 </div>
               </div>
               <TabsContent value={Panel.Tabs} className="flex flex-1 flex-col focus-visible:ring-0">
